@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as ui %}
+{% block title %}New run{% endblock %}
+{% block content %}
+<h1>Which files should you review first?</h1>
+<p class="lead">The model ranks source files by how much they resemble files that had bugs in the past.
+A high score is a reason to look closer. It does not prove that there is a bug.</p>
+
+<div class="two">
+  <form class="card" method="post" action="{{ url_for('run_dataset') }}">
+    <h2>Use a release from the dataset</h2>
+    <p>These are the newest releases. The model never saw them in training, so you can compare its ranking with the bugs that were really found.</p>
+    <label>Project
+      <select name="project">
+        {% for r in releases %}<option value="{{ r.project }}">{{ r.project }} {{ r.release }} ({{ r.components|number }} files)</option>{% endfor %}
+      </select>
+    </label>
+    <button>Rank this release</button>
+  </form>
+
+  <form class="card" method="post" action="{{ url_for('run_upload') }}" enctype="multipart/form-data">
+    <h2>Use your own Java project</h2>
+    <p>The change history comes from comparing two versions, so both are needed. The code is read in memory. Only file names and measurements are stored.</p>
+    <label>Name <input name="name" maxlength="100" placeholder="Shop backend 2.1"></label>
+    <label>Version to check (.zip) <input type="file" name="current" accept=".zip" required></label>
+    <label>Version before it (.zip) <input type="file" name="previous" accept=".zip" required></label>
+    <button>Rank this project</button>
+  </form>
+</div>
+
+{% if runs %}
+<h2>Latest runs</h2>
+{{ ui.runs_table(runs) }}
+{% endif %}
+{% endblock %}

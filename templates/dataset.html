@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% block title %}Dataset{% endblock %}
+{% block content %}
+<h1>Dataset</h1>
+<p class="lead">Java files from releases of nine open-source projects, each marked with whether a bug was later found in it.</p>
+
+<form class="filters" method="get">
+  <label>Project <select name="project"><option value="">All</option>{% for p in projects %}<option {{ 'selected' if p == chosen.project }}>{{ p }}</option>{% endfor %}</select></label>
+  {% if releases %}<label>Release <select name="release"><option value="">All</option>{% for r in releases %}<option {{ 'selected' if r == chosen.release }}>{{ r }}</option>{% endfor %}</select></label>{% endif %}
+  <label>Label <select name="label">{% for v, t in [('', 'All'), ('1', 'Defective'), ('0', 'Clean')] %}<option value="{{ v }}" {{ 'selected' if v == chosen.label }}>{{ t }}</option>{% endfor %}</select></label>
+  <label>At least this many lines <input type="number" min="0" name="min_lines" value="{{ chosen.min_lines }}"></label>
+  <label>Characteristic <select name="feature">{% for f in features %}<option value="{{ f }}" {{ 'selected' if f == chosen.feature }}>{{ FEATURE_NAMES[f] }}</option>{% endfor %}</select></label>
+  <button>Apply</button>
+</form>
+
+{% if total %}
+<p class="finding"><strong>{{ total|number }}</strong> files, <strong>{{ defective|number }}</strong> defective ({{ (defective / total)|percent }}).</p>
+
+<div class="two">
+  <section>
+    <h2>Defect rate by {{ FEATURE_NAMES[chosen.feature]|lower }}</h2>
+    <p class="muted">Files sorted by this value and cut into groups of similar size. Files with equal values stay together. The label filter does not apply here.</p>
+    {% set top = rates|map(attribute='rate')|max if rates else 0 %}
+    <table class="parts rates">
+      {% for g in rates %}
+      <tr><th scope="row">{{ g.low|number }}{% if g.high != g.low %} to {{ g.high|number }}{% endif %}</th>
+        <td><div class="rate" style="width: {{ (g.rate / top * 100)|round(1) if top else 0 }}%"></div></td>
+        <td class="num">{{ g.rate|percent }}</td><td class="num muted">{{ g.size|number }} files</td></tr>
+      {% endfor %}
+    </table>
+  </section>
+  <section>
+    <h2>Typical clean and defective file</h2>
+    <table>
+      <thead><tr><th>Median of</th><th class="num">Clean</th><th class="num">Defective</th></tr></thead>
+      <tbody>{% for f in features %}<tr><td>{{ FEATURE_NAMES[f] }}</td>{% for value in medians[f] %}<td class="num">{{ value|number if value is not none else 'None' }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table>
+  </section>
+</div>
+
+<h2>Files with the highest {{ FEATURE_NAMES[chosen.feature]|lower }}</h2>
+<div class="scroll"><table>
+  <thead><tr><th>File</th><th>Project</th><th>Release</th><th class="num">{{ FEATURE_NAMES[chosen.feature] }}</th><th>Label</th></tr></thead>
+  <tbody>{% for row in rows %}<tr><td class="file">{{ row.component.split('/')[-1] }}<small>{{ row.component }}</small></td><td>{{ row.project }}</td><td>{{ row.release }}</td><td class="num">{{ row[chosen.feature]|number }}</td><td>{{ 'Defective' if row.defective else 'Clean' }}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% else %}<p class="empty">No files match these filters.</p>{% endif %}
+{% endblock %}

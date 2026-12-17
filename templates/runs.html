@@ -1,0 +1,8 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as ui %}
+{% block title %}History{% endblock %}
+{% block content %}
+<h1>Prediction history</h1>
+{% if runs %}{{ ui.runs_table(runs) }}
+{% else %}<p class="empty">No runs yet. <a href="{{ url_for('index') }}">Rank a project</a> to make the first one.</p>{% endif %}
+{% endblock %}

@@ -1,0 +1,19 @@
+{% macro risk_badge(risk) %}<span class="risk risk-{{ risk|lower }}"><span aria-hidden="true">{{ {'High': '▲', 'Medium': '◆', 'Low': '●'}[risk] }}</span> {{ risk }}</span>{% endmacro %}
+
+{% macro runs_table(runs) %}
+<div class="scroll"><table>
+  <thead><tr><th>Run</th><th>Source</th><th>When</th><th class="num">Components</th><th class="num">High</th><th class="num">Medium</th></tr></thead>
+  <tbody>
+  {% for run in runs %}
+    <tr>
+      <td><a href="{{ url_for('show_run', run_id=run.run_id) }}">{{ run.name }}</a></td>
+      <td>{{ 'Dataset' if run.source == 'dataset' else 'Uploaded code' }}</td>
+      <td>{{ run.created_at|when }}</td>
+      <td class="num">{{ run.total|number }}</td>
+      <td class="num">{{ run.high|number }}</td>
+      <td class="num">{{ run.medium|number }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% endmacro %}

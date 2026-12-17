@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} | Bug Prediction</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header>
+    <a class="brand" href="{{ url_for('index') }}">Software Bug Prediction</a>
+    <nav>
+      {% for endpoint, text in [('index', 'New run'), ('list_runs', 'History'), ('explore', 'Dataset'), ('evaluation', 'Model quality')] %}
+      <a href="{{ url_for(endpoint) }}" {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>{{ text }}</a>
+      {% endfor %}
+    </nav>
+  </header>
+  <main>
+    {% for message in get_flashed_messages() %}<p class="message" role="alert">{{ message }}</p>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

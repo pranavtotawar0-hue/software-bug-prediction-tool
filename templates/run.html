@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as ui %}
+{% block title %}{{ run.name }}{% endblock %}
+{% block content %}
+<div class="head">
+  <div><h1>{{ run.name }}</h1><p class="muted">{{ run.model }}, {{ run.created_at|when }}</p></div>
+  <form method="post" action="{{ url_for('delete_run', run_id=run.run_id) }}" onsubmit="return confirm('Delete this run?')"><button class="plain danger">Delete run</button></form>
+</div>
+
+{% set low = run.total - run.high - run.medium %}
+<div class="stack" role="img" aria-label="{{ run.high }} high, {{ run.medium }} medium and {{ low }} low risk files">
+  {% for name, count in [('high', run.high), ('medium', run.medium), ('low', low)] if count %}<span class="fill-{{ name }}" style="flex-grow: {{ count }}"></span>{% endfor %}
+</div>
+<ul class="legend">
+  {% for name, count in [('High', run.high), ('Medium', run.medium), ('Low', low)] %}
+  <li>{{ ui.risk_badge(name) }} {{ count|number }} files ({{ (count / run.total)|percent }})</li>
+  {% endfor %}
+</ul>
+
+{% if review.labelled and review.defects %}
+<p class="finding">Reviewing the first 20% of this list would have found <strong>{{ review.found }} of the {{ review.defects }}</strong> files that really had bugs ({{ (review.found / review.defects)|percent(0) }}). Reviewing files at random would find about 20%.</p>
+{% endif %}
+
+<form class="filters" method="get">
+  <label>Risk
+    <select name="risk">
+      <option value="">All</option>
+      {% for r in ['High', 'Medium', 'Low'] %}<option {{ 'selected' if r == risk }}>{{ r }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>File name contains <input name="search" value="{{ search }}"></label>
+  {% if review.labelled %}<label class="check"><input type="checkbox" name="labels" value="1" {{ 'checked' if show_labels }}> Show real bugs</label>{% endif %}
+  <button>Apply</button>
+</form>
+
+{% if rows %}
+<div class="scroll"><table>
+  <thead><tr><th class="num">Rank</th><th>File</th><th>Risk</th><th class="num">Score</th><th class="num">Lines</th><th class="num">Complexity</th><th class="num">Lines changed</th>{% if show_labels %}<th>Really had a bug</th>{% endif %}</tr></thead>
+  <tbody>
+  {% for row in rows %}
+    <tr>
+      <td class="num">{{ row.position }}</td>
+      <td class="file"><a href="{{ url_for('show_component', run_id=run.run_id, position=row.position) }}">{{ row.component.split('/')[-1] }}</a><small>{{ row.component }}</small></td>
+      <td>{{ ui.risk_badge(row.risk) }}</td>
+      <td class="num">{{ (row.score * 100)|round(1) }}</td>
+      <td class="num">{{ row.features.code_lines|number }}</td>
+      <td class="num">{{ row.features.complexity|number }}</td>
+      <td class="num">{{ (row.features.lines_added + row.features.lines_deleted)|number }}</td>
+      {% if show_labels %}<td>{{ 'Yes' if row.defective else 'No' }}</td>{% endif %}
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+<p class="pager">
+  {% set keep = {'run_id': run.run_id, 'risk': risk, 'search': search, 'labels': '1' if show_labels else ''} %}
+  {% if page > 1 %}<a href="{{ url_for('show_run', page=page - 1, **keep) }}">Previous</a>{% endif %}
+  Page {{ page }} of {{ pages }} ({{ total|number }} files)
+  {% if page < pages %}<a href="{{ url_for('show_run', page=page + 1, **keep) }}">Next</a>{% endif %}
+</p>
+{% else %}<p class="empty">No files match these filters.</p>{% endif %}
+{% endblock %}

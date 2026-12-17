@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% block title %}Model quality{% endblock %}
+{% set best = m.candidates|selectattr('name', 'equalto', m.winner)|first %}
+{% set base = m.candidates|selectattr('name', 'equalto', 'File size only')|first %}
+{% block content %}
+<h1>Model quality</h1>
+<p class="lead">Measured on {{ best.test.components|number }} files from the newest release of each project. They were not used for training or for any choice.</p>
+
+<p class="finding">Reviewing the riskiest 20% of files finds <strong>{{ best.test.found_in_top_20|percent(0) }}</strong> of the defective ones. Simply reviewing the biggest files first finds {{ base.test.found_in_top_20|percent(0) }}.</p>
+
+<h2>What happens at the “High” threshold</h2>
+<div class="two">
+  <table class="matrix">
+    <thead><tr><td></td><th>Marked high</th><th>Not marked high</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Really defective</th><td><strong>{{ best.test.true_positives|number }}</strong> found</td><td><strong>{{ best.test.false_negatives|number }}</strong> missed defects</td></tr>
+      <tr><th scope="row">Really clean</th><td><strong>{{ best.test.false_positives|number }}</strong> false alarms</td><td><strong>{{ best.test.true_negatives|number }}</strong> correctly left alone</td></tr>
+    </tbody>
+  </table>
+  <dl class="terms">
+    <dt>Precision {{ best.test.precision|percent }}</dt><dd>Of the files marked high, this many were really defective. Picking at random would give {{ (best.test.defective / best.test.components)|percent }}.</dd>
+    <dt>Recall {{ best.test.recall|percent }}</dt><dd>Of the defective files, this many were marked high.</dd>
+    <dt>F1-score {{ best.test.f1|round(3) }}</dt><dd>Precision and recall in one number. It is low if either one is low.</dd>
+  </dl>
+</div>
+
+<h2>Models compared</h2>
+<div class="scroll"><table>
+  <thead><tr><th>Model</th><th>Data</th><th class="num">Precision</th><th class="num">Recall</th><th class="num">F1</th><th class="num">PR AUC</th><th class="num">ROC AUC</th><th class="num">Found in top 20%</th></tr></thead>
+  <tbody>
+  {% for c in m.candidates %}{% for part in ['validation', 'test'] %}
+    <tr class="{{ 'chosen' if c.name == m.winner }}">
+      <td>{% if loop.first %}{{ c.name }}{{ ' (in use)' if c.name == m.winner }}{% endif %}</td><td>{{ part|capitalize }}</td>
+      <td class="num">{{ '%.3f'|format(c[part].precision) }}</td><td class="num">{{ '%.3f'|format(c[part].recall) }}</td><td class="num">{{ '%.3f'|format(c[part].f1) }}</td><td class="num">{{ '%.3f'|format(c[part].pr_auc) }}</td><td class="num">{{ '%.3f'|format(c[part].roc_auc) }}</td><td class="num">{{ c[part].found_in_top_20|percent }}</td>
+    </tr>
+  {% endfor %}{% endfor %}
+  </tbody>
+</table></div>
+<p class="muted">The model in use was chosen only by its validation result. The test rows were calculated afterwards.</p>
+
+<h2>Why the split is by release</h2>
+<p>With a random split the same model scores F1 {{ '%.3f'|format(m.random_split.f1) }} instead of {{ '%.3f'|format(best.test.f1) }}. That number is too good: nearly identical versions of one file land in both training and test data. This is data leakage.</p>
+
+<h2>Result for each project</h2>
+<div class="scroll"><table>
+  <thead><tr><th>Project</th><th>Release</th><th class="num">Files</th><th class="num">Defective</th><th class="num">Precision</th><th class="num">Recall</th><th class="num">F1</th><th class="num">Found in top 20%</th></tr></thead>
+  <tbody>{% for p in m.per_project %}<tr><td>{{ p.project }}</td><td>{{ p.release }}</td><td class="num">{{ p.components|number }}</td><td class="num">{{ p.defective }}</td><td class="num">{{ '%.3f'|format(p.precision) }}</td><td class="num">{{ '%.3f'|format(p.recall) }}</td><td class="num">{{ '%.3f'|format(p.f1) }}</td><td class="num">{{ p.found_in_top_20|percent }}</td></tr>{% endfor %}</tbody>
+</table></div>
+
+<h2>Limits</h2>
+<ul class="plainlist">
+  <li>Most files marked high are false alarms, and most defective files are not marked. Use the ranking to decide where to look first, not to decide what is safe.</li>
+  <li>The score is not a probability. Defective files were given extra weight in training, which pushes scores up.</li>
+  <li>The model learned from open-source Java projects. Other languages or teams may differ.</li>
+  <li>A file labelled clean only means that nobody reported a bug in it.</li>
+</ul>
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as ui %}
+{% block title %}{{ row.component.split('/')[-1] }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('show_run', run_id=run.run_id) }}">Back to {{ run.name }}</a></p>
+<h1 class="file">{{ row.component.split('/')[-1] }}</h1>
+<p class="muted file">{{ row.component }}</p>
+<p class="finding">{{ ui.risk_badge(row.risk) }} Score <strong>{{ (row.score * 100)|round(1) }}</strong> out of 100, rank {{ row.position|number }} of {{ run.total|number }}.</p>
+
+<div class="two">
+  <section>
+    <h2>What moved the score</h2>
+    {% if parts %}
+    <p class="muted">Compared with an average file in the training data. Bars to the right raise the risk, bars to the left lower it.</p>
+    <table class="parts">
+      {% for name, value in parts %}
+      <tr>
+        <th scope="row">{{ FEATURE_NAMES[name] }}</th>
+        <td><div class="bar {{ 'up' if value >= 0 else 'down' }}" style="--size: {{ (value|abs / largest * 50)|round(1) }}%"></div></td>
+        <td class="num">{{ '%+.2f'|format(value) }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    <p class="muted">This explains the model, not the code. Size and complexity rise together, so the model splits the credit between them.</p>
+    {% else %}<p class="muted">Explanations are only available for logistic regression.</p>{% endif %}
+  </section>
+  <section>
+    {% for title, names in groups %}
+    <h2>{{ title }}</h2>
+    <table>
+      <thead><tr><th>Measurement</th><th class="num">This file</th><th class="num">Typical file here</th></tr></thead>
+      <tbody>{% for name in names %}
+        <tr><td>{{ FEATURE_NAMES[name] }}</td>
+        {% if name == 'is_new' %}<td class="num">{{ 'Yes' if row.features[name] else 'No' }}</td><td class="num">{{ 'Yes' if medians[name] >= 0.5 else 'No' }}</td>
+        {% else %}<td class="num">{{ row.features[name]|number }}</td><td class="num">{{ medians[name]|number }}</td>{% endif %}</tr>
+      {% endfor %}</tbody>
+    </table>
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}
